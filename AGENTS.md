@@ -96,5 +96,11 @@ Use the owner's language. Don't paste raw logs.
   - a new TV observation goes into docs/tv-support.md ("Observed on…", with its confidence);
   - every real session gets a docs/case-log.md entry: findings, fix, verification, the owner's playback report;
   - correct old advice that a later case disproved, and say which case disproved it.
+- **No real file names or paths** in docs, code comments, test names or commit messages: no movie, series or
+  episode titles, release names, or real folder paths. Describe a case by its number in docs/case-log.md (`case 1a`,
+  next free number after the last entry) and by its technical traits (codec, container, symptom, fix); use the
+  placeholders from hard rule 8 for paths. Check before committing:
+  `git diff --cached` and the commit message must not contain any name from the session. If one slipped into an
+  already pushed commit, tell the owner: removing it means rewriting history and a force-push.
 - **Git:** commit only when the owner asks. Small, focused commits; the message says what changed and why.
   Never commit media files, logs or work folders (see `.gitignore`).
