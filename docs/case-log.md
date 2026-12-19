@@ -78,3 +78,48 @@ not default. Audio languages left `und` (unknown).
 Verified, all 10: decoded video identical; timestamps a constant +40 ms (25 fps) / +42 ms (23.976/24 fps); audio
 identical minus incomplete final frames (192–995 bytes); all 17 SRT tracks identical.
 The owner chose to **leave S2's typeset ASS subtitles out** rather than convert them to SRT.
+
+## Case 5 — 2026-12-10 — H.264 MKV with DTS audio (Blu-ray rip)
+
+No symptom given; checked on request.
+
+| Item | Finding |
+|---|---|
+| Video | H.264 High L4.1, 1280×544@23.976, 8-bit, 12 refs (exactly the L4.1 DPB limit at this size), peak 1-s 32.6 Mbps; fine |
+| Audio | **2× DTS 5.1** (rus dub 768k default, eng 1536k): unsupported on 2026 TVs |
+| Subtitles | 4× SRT (rus, ukr, eng, fre: fre has 4 cues); 28 chapters; no read errors or drop frames |
+
+Fix (lossy, the owner's choice): each DTS track → AC-3 5.1 640k (`ffmpeg -map 0:a:N -c:a ac3 -b:a 640k`), DTS
+dropped, then `mkvmerge -A orig.mkv` + both `.ac3` files with the original language, name and default flags, original
+track order. 9.2 → 8.4 GB.
+Verified: decoded video and timestamps identical (178 032 frames); all 4 subtitle tracks packet-identical (checked per
+track, because `verify_remux.sh` checks audio and subtitles together and reports FAILED when audio was converted on
+purpose); chapters and title kept. Audio cross-correlation against the DTS at 600/3600/7000 s: corr 0.98–1.00, same
+level, a constant ~5–6 ms delay (AC-3 encoder delay, no drift). Swapped in with `swap_in.sh`. Playback not yet reported.
+
+**2026-12-12 follow-up:** the owner reported "format not supported" for the AC-3 file. Remaining suspects: video track
+`FlagDefault=0` (inherited from the release), a space before `.mkv` in the file name, 2 audio tracks / 7 tracks,
+x264 ref=12 (exactly the L4.1 DPB limit). Test clips were built (as-is, no space, video default, minimal, video only),
+but the owner couldn't test them all and chose one combined fix: lossless remux with `--default-track-flag 0:1`,
+English AC-3 only (Russian dropped on the owner's request), all 4 SRT tracks and 28 chapters kept, space and "DTS"
+removed from the name. Packets of video, audio and subtitles identical to the previous file. **Plays.** Not isolated:
+the video default flag is the main suspect; the file name or the dropped second audio track could also have mattered.
+(The DTS original's backup and the earlier work files had been removed outside the session.)
+
+## Case 6 — 2026-12-19 — H.264 WEB-DL MKV written by a recent mkvmerge
+
+"Not working on my TV"; no detailed symptom given.
+
+| Item | Finding |
+|---|---|
+| Video | H.264 High L4.0, 1920×800@24 CFR, 8-bit, 4 refs, VUI 24 fps fixed; no in-band SPS; peak 1-s 26.6 Mbps; GOP ≤ 2 s |
+| Audio | E-AC-3 5.1 640k eng (only audio track, default) |
+| Subtitles | 2× SRT eng (plain + SDH with the Matroska v4 "hearing impaired" flag) |
+| Container | written by **mkvmerge v101.0**; IETF language elements (legacy Language omitted where it equals the default `eng`); stats tags; 1 chapter "Credits" starting at 02:02:41 (none at 0); title set |
+| Scan | no read errors, no drop frames |
+
+Fix: `mkvmerge --disable-language-ietf --disable-track-statistics-tags --no-global-tags --no-track-tags` (v65), all
+tracks, flags, title and chapter kept. Verified: track list identical, audio+subtitles per-packet identical, 187 903
+decoded frames and timestamps identical. Swapped in with `swap_in.sh` (backup in `<backup>`, deleted after the owner's confirmation).
+**Plays** (the owner confirmed). The remux removed only IETF language elements and statistics tags (and re-wrote the
+container with mkvmerge v65 instead of v101); which of these mattered was not isolated.
